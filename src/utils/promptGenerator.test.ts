@@ -175,6 +175,13 @@ test('getReadyToUseTTSCode defaults to studio_ai Free Tier TTS with clean layout
   assert.ok(code.includes("let voiceName = 'Puck';"));
   assert.ok(code.includes("styleKey: 'storyteller'"));
 
+  assert.ok(code.includes('tts-bridge-password'));
+  assert.ok(code.includes('loginBridge'));
+  assert.ok(code.includes('/api/auth'));
+  assert.ok(code.includes("action: 'login'"));
+  assert.ok(code.includes('memoryBridgeToken'));
+  assert.equal(code.includes('BRIDGE_TOKEN_STORAGE'), false);
+
   const bridgedCode = getReadyToUseTTSCode('https://eduzone.example.com/');
   assert.ok(bridgedCode.includes("const DEFAULT_API_BASE = 'https://eduzone.example.com';"));
   assert.ok(bridgedCode.includes("credentials: 'omit'"));
@@ -182,6 +189,9 @@ test('getReadyToUseTTSCode defaults to studio_ai Free Tier TTS with clean layout
 
   const bridgedPrompt = generatePromptText(EXAMPLE_TTS_DATA, 'https://eduzone.example.com/');
   assert.ok(bridgedPrompt.includes('https://eduzone.example.com/api/tts'));
+  assert.ok(bridgedPrompt.includes('/api/auth'));
+  assert.ok(bridgedPrompt.includes('Masuk dengan Kata Sandi Guru EduZone'));
+  assert.ok(bridgedPrompt.includes('di memori JS saja'));
   assert.ok(bridgedPrompt.includes('Fredoka'));
   assert.ok(bridgedPrompt.includes('Nunito'));
   assert.ok(bridgedPrompt.includes('PASTEL'));

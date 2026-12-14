@@ -254,6 +254,11 @@ test('mpiServer generates full lesson & vector scenes in 1 call, caches 24h, enf
     assert.ok(html.includes('audio-seek'));
     assert.ok(html.includes('audio-vol'));
     assert.ok(html.includes('mpi-bridge-panel'));
+    assert.ok(html.includes('mpi-bridge-password'));
+    assert.ok(html.includes('loginMpiBridge'));
+    assert.ok(html.includes('/api/auth'));
+    assert.ok(html.includes('memoryBridgeToken'));
+    assert.equal(html.includes('BRIDGE_TOKEN_KEY'), false);
     assert.ok(html.includes('https://eduzone.example.com'));
     assert.equal(html.includes('interactive-3d-stage'), false);
     assert.equal(html.includes('bootInteractive3D'), false);

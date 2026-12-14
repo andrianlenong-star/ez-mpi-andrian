@@ -777,7 +777,7 @@ export default function App() {
                 <div className="mt-3 bg-amber-50 border border-amber-300 p-3 rounded-lg flex gap-2.5 text-xs text-amber-950">
                   <i className="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-600" aria-hidden="true"></i>
                   <p>
-                    <strong>Info Jembatan Studio AI Canvas:</strong> Anda sedang membuka aplikasi dari alamat privat (<code className="bg-amber-100 px-1 rounded">{appOrigin}</code>). Agar Gemini Canvas (<code>gemini.google.com</code>) dapat memanggil suara <strong>Studio AI Gemini Neural TTS</strong> tanpa terblokir login preview, buka EduZone dari URL publik <strong>Vercel</strong> Anda, klik <strong>Salin Token Bridge Canvas</strong> di atas, lalu tempel token tersebut pada panel <strong>Bridge Server Studio AI</strong> di aplikasi hasil Canvas.
+                    <strong>Info Jembatan Studio AI Canvas:</strong> Anda sedang membuka aplikasi dari alamat privat (<code className="bg-amber-100 px-1 rounded">{appOrigin}</code>). Agar Gemini Canvas (<code>gemini.google.com</code>) atau Google Sites dapat memanggil suara <strong>Studio AI Gemini Neural TTS</strong> secara publik, buka EduZone dari URL publik <strong>Vercel</strong> Anda, lalu pada MPI baru Anda cukup <strong>masukkan Kata Sandi Guru langsung di panel Bridge Server Studio AI</strong> tanpa salin-tempel token (atau klik <strong>Unduh MPI HTML</strong> di tab <em>MPI Canvas</em> agar audio tertanam offline tanpa perlu login). Untuk MPI lama yang masih memakai token manual, gunakan tombol <strong>Salin Token Bridge Canvas</strong> di header.
                   </p>
                 </div>
               )}

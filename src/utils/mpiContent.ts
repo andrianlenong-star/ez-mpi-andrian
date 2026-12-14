@@ -282,15 +282,24 @@ export function buildMpiStandaloneHtml(
       </div>
 
       <details id="mpi-bridge-panel" class="bridge-box">
-        <summary style="cursor:pointer;font-weight:700;color:#a5b4fc;">Bridge Studio AI (Jika dibuka di luar domain server &amp; belum ada audio tertanam)</summary>
-        <div style="display:grid;gap:6px;margin-top:8px;">
+        <summary style="cursor:pointer;font-weight:700;color:#a5b4fc;">Bridge Studio AI (Login Guru Langsung jika dibuka di luar domain server &amp; belum ada audio tertanam)</summary>
+        <div style="display:grid;gap:8px;margin-top:8px;">
           <label>URL Server EduZone:
-            <input id="mpi-bridge-base" type="url" class="bridge-input" placeholder="https://domain-eduzone-anda.app" />
+            <input id="mpi-bridge-base" type="url" class="bridge-input" placeholder="https://domain-eduzone-anda.vercel.app" />
           </label>
-          <label>Token Sesi Guru (Sementara):
-            <input id="mpi-bridge-token" type="password" class="bridge-input" placeholder="Salin dari tombol Bridge di EduZone" />
+          <label>Kata Sandi Guru EduZone:
+            <input id="mpi-bridge-password" type="password" autocomplete="current-password" class="bridge-input" placeholder="Masukkan kata sandi guru..." onkeydown="if(event.key==='Enter'){event.preventDefault();loginMpiBridge();}" />
           </label>
-          <button type="button" class="btn btn-emerald" style="width:fit-content;" onclick="saveBridgeConfig()">Simpan Konfigurasi Bridge</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn" onclick="loginMpiBridge()">Masuk &amp; Aktifkan TTS</button>
+          </div>
+          <details style="margin-top:4px;border-top:1px solid #334155;padding-top:6px;">
+            <summary style="cursor:pointer;font-size:11px;color:#94a3b8;">Opsi Lanjutan: Tempel Token Sesi Manual</summary>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;">
+              <input id="mpi-bridge-token" type="password" class="bridge-input" style="flex:1;min-width:180px;" placeholder="Tempel token sementara (disimpan di memori)..." />
+              <button type="button" class="btn btn-dark" onclick="saveBridgeConfig()">Simpan Token</button>
+            </div>
+          </details>
         </div>
       </details>
     </section>
@@ -321,7 +330,6 @@ export function buildMpiStandaloneHtml(
   <script>
     const DATA = ${safeLessonJson};
     const BRIDGE_BASE_KEY = 'eduzone_export_bridge_base_v1';
-    const BRIDGE_TOKEN_KEY = 'eduzone_export_bridge_token_v1';
     const sentences = Array.from(document.querySelectorAll('.tts-sentence'));
     const weights = sentences.map((el) => Math.max(1, el.textContent.trim().length) + 8);
     const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
@@ -332,6 +340,7 @@ export function buildMpiStandaloneHtml(
       return { startRatio, endRatio: i === weights.length - 1 ? 1 : cursorW / totalWeight };
     });
 
+    let memoryBridgeToken = '';
     let engine = 'studio_ai';
     let activeAudio = null;
     let studioFetchedSrc = DATA.audioSrc || null;
@@ -342,34 +351,97 @@ export function buildMpiStandaloneHtml(
     let rate = 1.0;
     let volume = 1.0;
 
+    function sanitizeBridgeBase(raw) {
+      const cleaned = (raw || '').trim().replace(/\\/+$/, '');
+      if (!cleaned) return '';
+      try {
+        const parsed = new URL(cleaned);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+        return parsed.origin;
+      } catch {
+        return '';
+      }
+    }
     function getBridgeBase() {
       try {
-        return (window.sessionStorage.getItem(BRIDGE_BASE_KEY) || DATA.apiBase || '').trim().replace(/\\/+$/, '');
+        return sanitizeBridgeBase(window.sessionStorage.getItem(BRIDGE_BASE_KEY) || DATA.apiBase || '');
       } catch {
-        return (DATA.apiBase || '').trim().replace(/\\/+$/, '');
+        return sanitizeBridgeBase(DATA.apiBase || '');
       }
     }
     function getBridgeToken() {
+      return (memoryBridgeToken || '').trim();
+    }
+    async function loginMpiBridge() {
+      const baseEl = document.getElementById('mpi-bridge-base');
+      const passEl = document.getElementById('mpi-bridge-password');
+      const apiBase = sanitizeBridgeBase((baseEl && baseEl.value) || getBridgeBase());
+      const password = passEl && passEl.value ? passEl.value : '';
+      if (!apiBase) {
+        document.getElementById('audio-status').textContent = 'URL Server EduZone tidak valid. Gunakan alamat https:// server EduZone Anda.';
+        return;
+      }
+      if ((apiBase.includes('ais-dev-') || apiBase.includes('localhost')) && window.location.origin !== apiBase) {
+        document.getElementById('audio-status').textContent = 'URL Server masih alamat privat (' + apiBase + '). Ganti dengan URL publik Vercel EduZone Anda.';
+        return;
+      }
+      if (!password) {
+        document.getElementById('audio-status').textContent = 'Masukkan Kata Sandi Guru EduZone terlebih dahulu untuk mengaktifkan TTS.';
+        return;
+      }
+      document.getElementById('audio-status').textContent = 'Memverifikasi kata sandi guru ke server EduZone...';
       try {
-        return (window.sessionStorage.getItem(BRIDGE_TOKEN_KEY) || '').trim();
-      } catch {
-        return '';
+        const isCrossOrigin = apiBase !== window.location.origin;
+        const res = await fetch(apiBase + '/api/auth', {
+          method: 'POST',
+          credentials: isCrossOrigin ? 'omit' : 'include',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ action: 'login', password }),
+        });
+        if (passEl) passEl.value = '';
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.authenticated) {
+          document.getElementById('audio-status').textContent = data.error || 'Kata sandi guru salah atau login gagal (HTTP ' + res.status + ').';
+          return;
+        }
+        memoryBridgeToken = typeof data.token === 'string' ? data.token.trim() : '';
+        try {
+          window.sessionStorage.setItem(BRIDGE_BASE_KEY, apiBase);
+        } catch {}
+        if (baseEl) baseEl.value = apiBase;
+        const panel = document.getElementById('mpi-bridge-panel');
+        if (panel) panel.open = false;
+        document.getElementById('audio-status').textContent = 'Terhubung! Mengaktifkan suara Kak Bima (Studio AI Gemini Neural)...';
+        playMpiAudio();
+      } catch (err) {
+        if (passEl) passEl.value = '';
+        document.getElementById('audio-status').textContent = 'Gagal menghubungi server EduZone: ' + (err && err.message ? err.message : 'Periksa URL server & koneksi internet.');
       }
     }
     function saveBridgeConfig() {
       const baseEl = document.getElementById('mpi-bridge-base');
       const tokenEl = document.getElementById('mpi-bridge-token');
+      const nextBase = sanitizeBridgeBase(baseEl ? baseEl.value : '');
+      const nextToken = (tokenEl && tokenEl.value ? tokenEl.value : '').trim();
       try {
-        if (baseEl) window.sessionStorage.setItem(BRIDGE_BASE_KEY, baseEl.value.trim());
-        if (tokenEl) window.sessionStorage.setItem(BRIDGE_TOKEN_KEY, tokenEl.value.trim());
+        if (nextBase) window.sessionStorage.setItem(BRIDGE_BASE_KEY, nextBase);
+        else window.sessionStorage.removeItem(BRIDGE_BASE_KEY);
       } catch {}
-      document.getElementById('audio-status').textContent = 'Konfigurasi Bridge disimpan. Klik ▶ Play untuk memutar Studio AI Gemini Neural.';
+      memoryBridgeToken = nextToken;
+      if (tokenEl) tokenEl.value = '';
+      if (nextToken) {
+        const panel = document.getElementById('mpi-bridge-panel');
+        if (panel) panel.open = false;
+      }
+      document.getElementById('audio-status').textContent = 'Konfigurasi Bridge disimpan di memori sesi. Klik ▶ Play untuk memutar Studio AI Gemini Neural.';
     }
     (function initBridgeInputs() {
       const baseEl = document.getElementById('mpi-bridge-base');
-      const tokenEl = document.getElementById('mpi-bridge-token');
       if (baseEl) baseEl.value = getBridgeBase();
-      if (tokenEl) tokenEl.value = getBridgeToken();
+      if (!studioFetchedSrc && getBridgeBase() && getBridgeBase() !== window.location.origin && !getBridgeToken()) {
+        const panel = document.getElementById('mpi-bridge-panel');
+        if (panel) panel.open = true;
+      }
     })();
 
     function setMpiEngine(val) {
@@ -473,7 +545,7 @@ export function buildMpiStandaloneHtml(
       const token = getBridgeToken();
       if (!apiBase && window.location.protocol === 'file:') {
         document.getElementById('mpi-bridge-panel').open = true;
-        document.getElementById('audio-status').textContent = 'Belum ada audio tertanam offline. Isi URL Server & Token pada Bridge Studio AI atau pilih Suara Browser Manual.';
+        document.getElementById('audio-status').textContent = 'Belum ada audio tertanam offline. Masukkan URL Server & Kata Sandi Guru pada Bridge Studio AI atau pilih Suara Browser Manual.';
         stopMpiAudio(false);
         return;
       }
@@ -524,7 +596,7 @@ export function buildMpiStandaloneHtml(
           if (!res.ok) {
             if (res.status === 401) {
               document.getElementById('mpi-bridge-panel').open = true;
-              throw new Error('Autentikasi Bridge diperlukan (401). Masukkan Token Sesi Guru di panel Bridge Studio AI.');
+              throw new Error('Autentikasi Bridge diperlukan (401). Masukkan Kata Sandi Guru di panel Bridge Studio AI lalu klik Masuk & Aktifkan TTS.');
             }
             const errJson = await res.json().catch(() => ({}));
             throw new Error(errJson.error || 'Kuota / layanan Studio AI Free Tier belum tersedia (HTTP ' + res.status + ').');
