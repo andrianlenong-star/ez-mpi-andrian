@@ -18,13 +18,6 @@ import {
   getMpiMonitorSnapshot,
 } from './src/utils/mpiServer.ts';
 import { FREE_TIER_TTS_MODELS } from './src/utils/freeTierGuard.ts';
-import {
-  buildSessionCookieHeader,
-  getTeacherAuthStatusPayload,
-  loginTeacherWithPassword,
-  setupFirstRunTeacherPassword,
-  verifyTeacherRequest,
-} from './src/utils/teacherAuth.ts';
 import { applyCorsHeaders } from './src/utils/vercelHttp.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,84 +38,41 @@ async function startServer() {
     next();
   });
 
-  const requireTeacherAuth: express.RequestHandler = async (req, res, next) => {
-    const auth = await verifyTeacherRequest(req);
-    if (!auth.authenticated) {
-      res.status(401).json({
-        error: 'Akses ditolak. Silakan masuk sebagai guru pemilik terlebih dahulu.',
-        code: 'UNAUTHORIZED',
-      });
-      return;
-    }
-    next();
-  };
-
   app.get('/healthz', (_req, res) => {
     res.status(200).json({ ok: true });
   });
 
-  app.get('/api/auth', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store, private');
-    const result = await getTeacherAuthStatusPayload(req);
-    res.status(result.status).json(result.payload);
-  });
-
-  app.post('/api/auth', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store, private');
-    const action =
-      req.body && typeof req.body === 'object'
-        ? (req.body as Record<string, unknown>).action
-        : undefined;
-
-    if (action === 'logout') {
-      res.setHeader('Set-Cookie', buildSessionCookieHeader('', 0));
-      res.status(200).json({ ok: true, authenticated: false });
-      return;
-    }
-
-    if (action === 'setup') {
-      const result = await setupFirstRunTeacherPassword(req.body);
-      if (result.cookieHeader) {
-        res.setHeader('Set-Cookie', result.cookieHeader);
-      }
-      res.status(result.status).json(result.payload);
-      return;
-    }
-
-    if (action === 'login') {
-      const result = await loginTeacherWithPassword(req, req.body);
-      if (result.cookieHeader) {
-        res.setHeader('Set-Cookie', result.cookieHeader);
-      }
-      res.status(result.status).json(result.payload);
-      return;
-    }
-
-    res.status(400).json({
-      error: 'Action tidak valid. Gunakan login, setup, atau logout.',
+  app.get('/api/auth', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      protected: false,
+      authenticated: true,
+      mode: 'open_access',
+      singleUserMode: false,
     });
   });
 
-  app.get('/api/health', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store, private');
-    const auth = await verifyTeacherRequest(req);
-    if (!auth.authenticated) {
-      res.json({
-        ok: true,
-        protected: true,
-        authenticated: false,
-        singleUserMode: true,
-      });
-      return;
-    }
+  app.post('/api/auth', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      protected: false,
+      authenticated: true,
+      mode: 'open_access',
+      token: '',
+    });
+  });
 
+  app.get('/api/health', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const ttsMonitor = await getTtsMonitorSnapshot();
     const mpiMonitor = await getMpiMonitorSnapshot();
     res.json({
       ok: true,
-      protected: true,
+      protected: false,
       authenticated: true,
-      singleUserMode: true,
+      singleUserMode: false,
       model: TTS_MODEL,
       ttsModels: FREE_TIER_TTS_MODELS,
       mpiModel: MPI_DEFAULT_TEXT_MODEL,
@@ -137,7 +87,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/tts', requireTeacherAuth, async (req, res) => {
+  app.post('/api/tts', async (req, res) => {
     const result = await synthesizeSpeech(req.body);
     if (result.status === 200 && result.binaryBuffer) {
       const mimeType =
@@ -171,22 +121,22 @@ async function startServer() {
     res.status(result.status).json(result.payload);
   });
 
-  app.post('/api/mpi', requireTeacherAuth, async (req, res) => {
+  app.post('/api/mpi', async (req, res) => {
     const result = await generateMpiLesson(req.body);
     res.status(result.status).json(result.payload);
   });
 
-  app.post('/api/mpi/generate', requireTeacherAuth, async (req, res) => {
+  app.post('/api/mpi/generate', async (req, res) => {
     const result = await generateMpiLesson(req.body);
     res.status(result.status).json(result.payload);
   });
 
-  app.post('/api/illustration', requireTeacherAuth, async (req, res) => {
+  app.post('/api/illustration', async (req, res) => {
     const result = await generateVectorIllustration(req.body);
     res.status(result.status).json(result.payload);
   });
 
-  app.post('/api/illustration/vector', requireTeacherAuth, async (req, res) => {
+  app.post('/api/illustration/vector', async (req, res) => {
     const result = await generateVectorIllustration(req.body);
     res.status(result.status).json(result.payload);
   });

@@ -230,10 +230,10 @@ export function generatePromptText(input: PromptInput, apiBaseUrl = ''): string 
   finalPrompt += `  * **Diagram Konsep Bersih**: Lengkapi materi dengan diagram konsep SVG/HTML yang jelas. **DILARANG membuat panggung 3D latar belajar tematik (ruang kelas kayu, meja buku, jendela), DILARANG menambahkan visualizer audio (gelombang/equalizer/orb suara), DILARANG memakai API gambar berbayar, dan DILARANG menambahkan tokoh atau maskot karakter (manusia, anak kelas, guru berkacamata/rompi, maupun hewan maskot) — cukup suara narator Studio AI Gemini Neural TTS saja.**\n`;
   finalPrompt += `- AUDIO DEFAULT (STUDIO AI GEMINI NEURAL FREE TIER — BUKAN SUARA ROBOT BROWSER):\n`;
   finalPrompt += `  * Tetapkan \`engine = 'studio_ai'\` sebagai SATU-SATUNYA default saat halaman dibuka.\n`;
-  finalPrompt += `  * Panggil endpoint Studio AI Free Tier \`POST ${serverEndpointPreview}\` (model default \`gemini-3.8-flash-lite-tts\`, alternatif \`gemini-3.8-flash-tts\`, voice default \`Puck\` [Kak Bima — Laki-laki Pemandu Energik], \`styleKey: 'storyteller'\` [Pendongeng Anak Ekspresif / Storytelling], \`expressionLevel: 'natural'\`, \`language: '${ttsLang}'\`, \`responseFormat: 'binary'\`), dengan header \`Content-Type: application/json\`, \`X-Requested-With: XMLHttpRequest\`, serta \`Authorization: Bearer <TOKEN_SESI>\` bila lintas domain (\`credentials: sameOrigin ? 'include' : 'omit'\`). Pecah teks panjang (> 1800 karakter) menjadi segmen kalimat lalu gabungkan stream biner \`audio/wav\` menjadi satu audio utuh agar materi panjang tidak terkena batas 2000 karakter, lalu putar melalui \`HTMLAudioElement\` (\`audio.preservesPitch = true\`).\n`;
-  finalPrompt += `  * Sertakan panel ringkas **Bridge Koneksi Studio AI** di bagian kontrol audio agar saat dijalankan di domain pratinjau Gemini Canvas (\`gemini.google.com\`) atau Google Sites, guru dapat langsung **Masuk dengan Kata Sandi Guru EduZone** (input URL Server default \`${cleanOrigin || 'https://domain-eduzone-anda.vercel.app'}\` dan input **Kata Sandi Guru** + tombol **Masuk & Aktifkan TTS** yang memanggil \`POST <serverOrigin>/api/auth\` dengan \`{ action: 'login', password }\`, \`headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }\`, \`credentials: sameOrigin ? 'include' : 'omit'\`, lalu menyimpan \`data.token\` **di memori JS saja** — tanpa menyimpan token/password di \`localStorage\`/\`sessionStorage\` dan tanpa perlu salin-tempel token dari EduZone; sediakan pula opsi lanjutan tempel token manual bila diperlukan). Buka panel Bridge secara otomatis saat lintas domain belum terautentikasi.\n`;
-  finalPrompt += `  * **DILARANG keras menyulap \`window.speechSynthesis\` menjadi default atau fallback diam-diam saat Play!** Jika server belum login atau kuota habis, tampilkan pesan jelas + buka panel **Bridge Koneksi Studio AI** / tombol **Coba Lagi**; sediakan opsi \`Suara Browser\` hanya sebagai pilihan manual eksplisit.\n`;
-  finalPrompt += `- BIAYA (Rp0): Dilarang menggunakan layanan/API berbayar, dilarang mengaktifkan Cloud Billing atau auto-fallback berbayar, dan dilarang menanamkan \`GEMINI_API_KEY\` atau password guru di kode frontend.\n\n`;
+  finalPrompt += `  * Panggil endpoint Studio AI Free Tier \`POST ${serverEndpointPreview}\` (model default \`gemini-3.8-flash-lite-tts\`, alternatif \`gemini-3.8-flash-tts\`, voice default \`Puck\` [Kak Bima — Laki-laki Pemandu Energik], \`styleKey: 'storyteller'\` [Pendongeng Anak Ekspresif / Storytelling], \`expressionLevel: 'natural'\`, \`language: '${ttsLang}'\`, \`responseFormat: 'binary'\`), dengan header \`Content-Type: application/json\`, \`X-Requested-With: XMLHttpRequest\`, serta \`credentials: sameOrigin ? 'include' : 'omit'\` (tanpa perlu password maupun token sesi!). Pecah teks panjang (> 1800 karakter) menjadi segmen kalimat lalu gabungkan stream biner \`audio/wav\` menjadi satu audio utuh agar materi panjang tidak terkena batas 2000 karakter, lalu putar melalui \`HTMLAudioElement\` (\`audio.preservesPitch = true\`).\n`;
+  finalPrompt += `  * Sertakan panel ringkas **Bridge Koneksi Studio AI** (cukup input **URL Server EduZone** default \`${cleanOrigin || 'https://domain-eduzone-anda.vercel.app'}\` + tombol **Simpan URL Server**, **tanpa kolom password dan tanpa salin-tempel token**) di bagian kontrol audio agar saat dijalankan di domain pratinjau Gemini Canvas (\`gemini.google.com\`) atau Google Sites, suara Studio AI Gemini Neural langsung terhubung otomatis.\n`;
+  finalPrompt += `  * **DILARANG keras menyulap \`window.speechSynthesis\` menjadi default atau fallback diam-diam saat Play!** Jika server belum dapat dijangkau atau kuota habis, tampilkan pesan jelas + buka panel **Bridge Koneksi Studio AI** / tombol **Coba Lagi**; sediakan opsi \`Suara Browser\` hanya sebagai pilihan manual eksplisit.\n`;
+  finalPrompt += `- BIAYA (Rp0): Dilarang menggunakan layanan/API berbayar, dilarang mengaktifkan Cloud Billing atau auto-fallback berbayar, dan dilarang menanamkan \`GEMINI_API_KEY\` di kode frontend.\n\n`;
 
   if (extra) {
     finalPrompt += `🔹 Catatan/Instruksi Tambahan dari Guru: ${extra}\n\n`;
@@ -264,15 +264,14 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
      ======================================================== -->
 
 <!-- ========================================================
-     CATATAN AUDIT INTEGRASI GEMINI CANVAS & AUTH LINTAS DOMAIN:
-     1) Endpoint /api/tts membutuhkan autentikasi pemilik
-        (cookie sesi HttpOnly same-origin + header 'X-Requested-With': 'XMLHttpRequest'
-        atau 'Authorization': 'Bearer <token>' untuk pratinjau lintas domain).
-     2) JANGAN PERNAH menanamkan GEMINI_API_KEY atau password ke kode frontend/Canvas.
+     CATATAN AUDIT INTEGRASI GEMINI CANVAS & AKSES LINTAS DOMAIN:
+     1) Endpoint /api/tts terbuka langsung tanpa password/token login
+        (menggunakan 'credentials: include' same-origin atau 'credentials: omit' lintas domain
+        + header 'X-Requested-With': 'XMLHttpRequest').
+     2) JANGAN PERNAH menanamkan GEMINI_API_KEY ke kode frontend/Canvas.
      3) Jika pratinjau dibuka di domain pihak ketiga seperti gemini.google.com (Canvas) atau Google Sites,
-        guru dapat langsung memasukkan Kata Sandi Guru pada panel "Bridge Koneksi Studio AI" di bawah
-        (memanggil POST /api/auth dan menyimpan token sesi hanya di memori JS halaman, atau tempel token
-        manual di opsi lanjutan / window.EDUZONE_AUTH_TOKEN) agar Studio AI TTS langsung aktif.
+        cukup pastikan URL Server EduZone publik (Vercel) terisi di panel "Bridge Koneksi Studio AI"
+        (atau atur window.EDUZONE_API_BASE) agar Studio AI TTS langsung aktif.
      ======================================================== -->
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" />
@@ -309,35 +308,22 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
       </div>
     </div>
 
-    <!-- Bridge Konfigurasi Lintas Domain (Login Langsung Guru untuk Gemini Canvas / Google Sites) -->
+    <!-- Bridge Konfigurasi Lintas Domain (Tanpa Password / Tanpa Token) -->
     <details id="tts-bridge-panel" class="mb-3 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700 text-xs">
       <summary class="cursor-pointer font-semibold text-indigo-300 select-none">
-        Bridge Koneksi Studio AI (Untuk Pratinjau Gemini Canvas / Google Sites)
+        Bridge Koneksi Studio AI (URL Server EduZone — Tanpa Password)
       </summary>
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mt-2.5 items-end">
-        <div class="sm:col-span-5">
+        <div class="sm:col-span-9">
           <label for="tts-bridge-base" class="block text-[10px] text-slate-400 mb-1">URL Server EduZone</label>
           <input id="tts-bridge-base" type="url" placeholder="https://domain-eduzone-anda.vercel.app" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none" />
         </div>
-        <div class="sm:col-span-4">
-          <label for="tts-bridge-password" class="block text-[10px] text-slate-400 mb-1">Kata Sandi Guru EduZone</label>
-          <input id="tts-bridge-password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi guru..." onkeydown="if(event.key==='Enter'){event.preventDefault();eduzoneNeuralTTS.loginBridge();}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none" />
-        </div>
         <div class="sm:col-span-3">
-          <button type="button" onclick="eduzoneNeuralTTS.loginBridge()" class="w-full px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
-            Masuk &amp; Aktifkan TTS
+          <button type="button" onclick="eduzoneNeuralTTS.saveBridgeConfig()" class="w-full px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+            Simpan URL
           </button>
         </div>
       </div>
-      <details class="mt-2 pt-2 border-t border-slate-700/70">
-        <summary class="cursor-pointer text-[11px] text-slate-400 select-none">Opsi Lanjutan: Tempel Token Sesi Manual</summary>
-        <div class="flex flex-wrap sm:flex-nowrap gap-2 mt-2 items-center">
-          <input id="tts-bridge-token" type="password" placeholder="Tempel Token Sesi Guru (disimpan di memori sementara)..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none" />
-          <button type="button" onclick="eduzoneNeuralTTS.saveBridgeConfig()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
-            Simpan Token
-          </button>
-        </div>
-      </details>
     </details>
 
     <!-- 7 Tombol Kontrol Transport Audio -->
@@ -419,7 +405,6 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
     const DEFAULT_API_BASE = '${cleanOrigin}';
     const BRIDGE_BASE_STORAGE = 'eduzone_canvas_bridge_base_v1';
 
-    let memoryBridgeToken = '';
     let engine = 'studio_ai';
     let model = 'gemini-3.8-flash-lite-tts';
     let expressionLevel = 'natural';
@@ -457,10 +442,6 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
       } catch {
         return sanitizeBridgeBase(window.EDUZONE_API_BASE || DEFAULT_API_BASE || '');
       }
-    }
-
-    function getBridgeToken() {
-      return (window.EDUZONE_AUTH_TOKEN || memoryBridgeToken || '').trim();
     }
 
     function hydrateBridgeInputs() {
@@ -646,14 +627,11 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
         return audioCache.get(cacheKey);
       }
       const apiBase = getBridgeApiBase();
-      const token = getBridgeToken();
       const isCrossOrigin = Boolean(apiBase && apiBase !== window.location.origin);
-      if (isCrossOrigin && !token) {
-        const panel = document.getElementById('tts-bridge-panel');
-        if (panel) panel.open = true;
-      }
       if (apiBase && (apiBase.includes('ais-dev-') || apiBase.includes('localhost'))) {
         if (window.location.origin !== apiBase) {
+          const panel = document.getElementById('tts-bridge-panel');
+          if (panel) panel.open = true;
           throw new Error('URL Server masih alamat privat (' + apiBase + '). Ganti dengan URL publik Vercel di panel Bridge Koneksi Studio AI.');
         }
       }
@@ -661,9 +639,6 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
       };
-      if (token) {
-        headers['Authorization'] = 'Bearer ' + token;
-      }
       const chunks = splitTtsChunks(fullText, 1800);
       const wavBuffers = [];
       for (let i = 0; i < chunks.length; i++) {
@@ -686,12 +661,7 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
         const res = await fetch(apiBase + '/api/tts', fetchOptions);
         if (!res.ok) {
           const errJson = await res.json().catch(() => ({}));
-          if (res.status === 401) {
-            const panel = document.getElementById('tts-bridge-panel');
-            if (panel) panel.open = true;
-            throw new Error('Autentikasi Bridge diperlukan (401). Masukkan Kata Sandi Guru di panel Bridge Koneksi Studio AI lalu klik Masuk & Aktifkan TTS.');
-          }
-          throw new Error(errJson.error || 'Sesi/Kuota Free Tier tidak tersedia (HTTP ' + res.status + ').');
+          throw new Error(errJson.error || 'Kuota / layanan Free Tier tidak tersedia (HTTP ' + res.status + ').');
         }
         const contentType = res.headers.get('content-type') || '';
         if (contentType.startsWith('audio/')) {
@@ -805,79 +775,20 @@ export function getReadyToUseTTSCode(apiBaseUrl = ''): string {
 
     initSentences();
     hydrateBridgeInputs();
-    if (getBridgeApiBase() && getBridgeApiBase() !== window.location.origin && !getBridgeToken()) {
-      const panel = document.getElementById('tts-bridge-panel');
-      if (panel) panel.open = true;
-    }
 
     return {
-      loginBridge: async function () {
-        const baseInput = document.getElementById('tts-bridge-base');
-        const passInput = document.getElementById('tts-bridge-password');
-        const rawBase = baseInput && baseInput.value ? baseInput.value : getBridgeApiBase();
-        const apiBase = sanitizeBridgeBase(rawBase);
-        const password = passInput && passInput.value ? passInput.value : '';
-        if (!apiBase) {
-          updateStatus('URL Server EduZone tidak valid. Gunakan alamat https:// server Vercel EduZone Anda.');
-          return;
-        }
-        if ((apiBase.includes('ais-dev-') || apiBase.includes('localhost')) && window.location.origin !== apiBase) {
-          updateStatus('URL Server masih alamat privat (' + apiBase + '). Ganti dengan URL publik Vercel EduZone Anda.');
-          return;
-        }
-        if (!password) {
-          updateStatus('Masukkan Kata Sandi Guru EduZone terlebih dahulu untuk mengaktifkan suara Studio AI.');
-          return;
-        }
-        updateStatus('Memverifikasi kata sandi guru ke server EduZone...');
-        try {
-          const isCrossOrigin = apiBase !== window.location.origin;
-          const res = await fetch(apiBase + '/api/auth', {
-            method: 'POST',
-            credentials: isCrossOrigin ? 'omit' : 'include',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({ action: 'login', password }),
-          });
-          if (passInput) passInput.value = '';
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.authenticated) {
-            updateStatus(data.error || 'Kata sandi guru salah atau sesi gagal dibuka (HTTP ' + res.status + ').');
-            return;
-          }
-          memoryBridgeToken = typeof data.token === 'string' ? data.token.trim() : '';
-          try {
-            window.sessionStorage.setItem(BRIDGE_BASE_STORAGE, apiBase);
-          } catch {}
-          if (baseInput) baseInput.value = apiBase;
-          const panel = document.getElementById('tts-bridge-panel');
-          if (panel) panel.open = false;
-          updateStatus('Terhubung! Mengaktifkan suara Kak Bima (Studio AI Gemini Neural)...');
-          this.play();
-        } catch (err) {
-          if (passInput) passInput.value = '';
-          updateStatus('Gagal menghubungi server EduZone: ' + (err && err.message ? err.message : 'Periksa URL server & koneksi internet.'));
-        }
-      },
       saveBridgeConfig: function () {
         const baseInput = document.getElementById('tts-bridge-base');
-        const tokenInput = document.getElementById('tts-bridge-token');
         const rawBase = baseInput && baseInput.value ? baseInput.value : '';
         const nextBase = sanitizeBridgeBase(rawBase);
-        const nextToken = (tokenInput && tokenInput.value ? tokenInput.value : '').trim();
         try {
           if (nextBase) window.sessionStorage.setItem(BRIDGE_BASE_STORAGE, nextBase);
           else window.sessionStorage.removeItem(BRIDGE_BASE_STORAGE);
         } catch {}
-        memoryBridgeToken = nextToken;
-        if (tokenInput) tokenInput.value = '';
-        if (nextToken) {
-          const panel = document.getElementById('tts-bridge-panel');
-          if (panel) panel.open = false;
-        }
-        updateStatus('Konfigurasi Bridge Studio AI tersimpan di memori sesi. Klik Play untuk mendengar Gemini Neural TTS.');
+        if (baseInput) baseInput.value = nextBase;
+        const panel = document.getElementById('tts-bridge-panel');
+        if (panel && nextBase) panel.open = false;
+        updateStatus('URL Server EduZone tersimpan. Klik Play untuk mendengar Gemini Neural TTS.');
       },
       play: function () {
         if (isPaused) { this.resume(); return; }

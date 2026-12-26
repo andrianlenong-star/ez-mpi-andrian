@@ -1,5 +1,4 @@
 import { synthesizeSpeech } from '../src/utils/ttsServer.ts';
-import { verifyTeacherRequest } from '../src/utils/teacherAuth.ts';
 import {
   type VercelRequest,
   type VercelResponse,
@@ -19,15 +18,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     sendVercelJson(res, 405, {
       error: 'Method not allowed. Gunakan POST /api/tts.',
-    });
-    return;
-  }
-
-  const auth = await verifyTeacherRequest(req);
-  if (!auth.authenticated) {
-    sendVercelJson(res, 401, {
-      error: 'Akses ditolak. Silakan masuk sebagai guru pemilik terlebih dahulu.',
-      code: 'UNAUTHORIZED',
     });
     return;
   }

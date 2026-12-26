@@ -20,10 +20,6 @@ import {
   isCambridgeSelection,
 } from './utils/promptGenerator.ts';
 
-import TeacherAccessGate, {
-  type TeacherGateMode,
-} from './components/TeacherAccessGate.tsx';
-
 const LiveTTSDemo = lazy(() => import('./components/LiveTTSDemo.tsx'));
 const MpiCanvasStudio = lazy(() => import('./components/MpiCanvasStudio.tsx'));
 
@@ -96,66 +92,12 @@ export default function App() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedBridgeToken, setCopiedBridgeToken] = useState(false);
   const [isHighlighting, setIsHighlighting] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>(() => readStoredTab());
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
 
-  // Single-user Personal Teacher Tool session state (kept only in React memory)
-  const [authChecked, setAuthChecked] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authMode, setAuthMode] = useState<TeacherGateMode>('checking');
-  const [authToken, setAuthToken] = useState<string | null>(null);
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const refreshAuthStatus = async () => {
-    try {
-      const res = await fetch('/api/auth', {
-        credentials: 'include',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      const data = (await res.json()) as {
-        authenticated?: boolean;
-        mode?: TeacherGateMode;
-        token?: string;
-      };
-      setIsAuthenticated(Boolean(data.authenticated));
-      setAuthMode(data.mode || 'env_configured');
-      if (data.authenticated && data.token) {
-        setAuthToken(data.token);
-      }
-    } catch {
-      setIsAuthenticated(false);
-      setAuthMode('env_configured');
-    } finally {
-      setAuthChecked(true);
-    }
-  };
-
-  useEffect(() => {
-    void refreshAuthStatus();
-  }, []);
-
-  const handleTeacherLogout = async () => {
-    setAuthToken(null);
-    setIsAuthenticated(false);
-    try {
-      await fetch('/api/auth', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({ action: 'logout' }),
-      });
-    } catch {
-      // Ignore network error during logout
-    }
-    await refreshAuthStatus();
-  };
 
   useEffect(() => {
     try {
@@ -286,40 +228,6 @@ export default function App() {
     }
   };
 
-  const handleCopyBridgeToken = async () => {
-    if (!authToken) return;
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(authToken);
-      }
-      setCopiedBridgeToken(true);
-      setTimeout(() => setCopiedBridgeToken(false), 2200);
-    } catch {
-      // Ignore clipboard failures
-    }
-  };
-
-  if (!authChecked) {
-    return (
-      <TeacherAccessGate
-        mode="checking"
-        onAuthenticated={() => {}}
-      />
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <TeacherAccessGate
-        mode={authMode}
-        onAuthenticated={(token) => {
-          setAuthToken(token);
-          setIsAuthenticated(true);
-        }}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
       {/* Header with Custom Logo and Creator Info */}
@@ -356,32 +264,12 @@ export default function App() {
           </div>
         </div>
 
-        {/* Personal Teacher Badge & Session Lock */}
+        {/* Personal Teacher Badge */}
         <div className="mt-2 md:mt-0 flex flex-wrap items-center justify-center gap-2">
           <div className="bg-brand-100 text-brand-700 px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border border-brand-200 shadow-xs">
-            <i className="fa-solid fa-user-shield text-brand-600" aria-hidden="true"></i>
-            <span>Personal Teacher Tool (Single-User)</span>
+            <i className="fa-solid fa-user-check text-brand-600" aria-hidden="true"></i>
+            <span>Akses Langsung Tanpa Password</span>
           </div>
-          {authToken && (
-            <button
-              type="button"
-              onClick={() => void handleCopyBridgeToken()}
-              title="Salin Token Sesi sementara untuk menyambungkan Studio AI Gemini Neural TTS di Gemini Canvas"
-              className="px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-            >
-              <i className={`fa-solid ${copiedBridgeToken ? 'fa-check' : 'fa-link'}`} aria-hidden="true"></i>
-              <span>{copiedBridgeToken ? 'Token Bridge Disalin!' : 'Salin Token Bridge Canvas'}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void handleTeacherLogout()}
-            title="Kunci aplikasi dan keluar dari sesi guru"
-            className="px-3.5 py-2 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-          >
-            <i className="fa-solid fa-lock" aria-hidden="true"></i>
-            <span>Kunci Sesi</span>
-          </button>
         </div>
       </header>
 
@@ -777,7 +665,7 @@ export default function App() {
                 <div className="mt-3 bg-amber-50 border border-amber-300 p-3 rounded-lg flex gap-2.5 text-xs text-amber-950">
                   <i className="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-600" aria-hidden="true"></i>
                   <p>
-                    <strong>Info Jembatan Studio AI Canvas:</strong> Anda sedang membuka aplikasi dari alamat privat (<code className="bg-amber-100 px-1 rounded">{appOrigin}</code>). Agar Gemini Canvas (<code>gemini.google.com</code>) atau Google Sites dapat memanggil suara <strong>Studio AI Gemini Neural TTS</strong> secara publik, buka EduZone dari URL publik <strong>Vercel</strong> Anda, lalu pada MPI baru Anda cukup <strong>masukkan Kata Sandi Guru langsung di panel Bridge Server Studio AI</strong> tanpa salin-tempel token (atau klik <strong>Unduh MPI HTML</strong> di tab <em>MPI Canvas</em> agar audio tertanam offline tanpa perlu login). Untuk MPI lama yang masih memakai token manual, gunakan tombol <strong>Salin Token Bridge Canvas</strong> di header.
+                    <strong>Info Jembatan Studio AI Canvas:</strong> Anda sedang membuka aplikasi dari alamat privat (<code className="bg-amber-100 px-1 rounded">{appOrigin}</code>). Agar Gemini Canvas (<code>gemini.google.com</code>) atau Google Sites dapat memanggil suara <strong>Studio AI Gemini Neural TTS</strong> secara langsung tanpa password, buka EduZone dari URL publik <strong>Vercel</strong> Anda lalu salin prompt/kode (URL server akan terisi otomatis), atau klik <strong>Unduh MPI HTML</strong> di tab <em>MPI Canvas</em> agar audio tertanam offline.
                   </p>
                 </div>
               )}
@@ -860,12 +748,6 @@ export default function App() {
                 objective={objective}
                 tone={tone}
                 extra={extra}
-                authToken={authToken}
-                onUnauthorized={() => {
-                  setAuthToken(null);
-                  setIsAuthenticated(false);
-                  void refreshAuthStatus();
-                }}
               />
             </Suspense>
           )}
@@ -879,14 +761,7 @@ export default function App() {
                 </div>
               }
             >
-              <LiveTTSDemo
-                authToken={authToken}
-                onUnauthorized={() => {
-                  setAuthToken(null);
-                  setIsAuthenticated(false);
-                  void refreshAuthStatus();
-                }}
-              />
+              <LiveTTSDemo />
             </Suspense>
           )}
         </section>

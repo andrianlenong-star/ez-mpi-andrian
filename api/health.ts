@@ -9,7 +9,6 @@ import {
   getMpiMonitorSnapshot,
 } from '../src/utils/mpiServer.ts';
 import { FREE_TIER_TTS_MODELS } from '../src/utils/freeTierGuard.ts';
-import { verifyTeacherRequest } from '../src/utils/teacherAuth.ts';
 import {
   type VercelRequest,
   type VercelResponse,
@@ -25,24 +24,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.end();
     return;
   }
-  const auth = await verifyTeacherRequest(req);
-  if (!auth.authenticated) {
-    sendVercelJson(res, 200, {
-      ok: true,
-      protected: true,
-      authenticated: false,
-      singleUserMode: true,
-    });
-    return;
-  }
-
   const ttsMonitor = await getTtsMonitorSnapshot();
   const mpiMonitor = await getMpiMonitorSnapshot();
   sendVercelJson(res, 200, {
     ok: true,
-    protected: true,
+    protected: false,
     authenticated: true,
-    singleUserMode: true,
+    singleUserMode: false,
     model: TTS_MODEL,
     ttsModels: FREE_TIER_TTS_MODELS,
     mpiModel: MPI_DEFAULT_TEXT_MODEL,
